@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Reminders</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation}
+#app{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#2e1065 0%,#000 45%)}
+#bar{display:flex;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 4px;justify-content:space-between}
+button{background:#7c3aed;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;font-size:16px}
+button:active{background:#8b5cf6}
+#title{text-align:center;font-size:26px;font-weight:700;padding:4px 0 0}
+#date{text-align:center;font-size:15px;color:#c4b5fd;padding:2px 0 10px}
+#center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 30px;text-align:center}
+#center .big{font-size:34px;font-weight:800}
+#center .sub{font-size:16px;color:#c4b5fd}
+#signform{display:flex;flex-direction:column;gap:10px;width:100%;max-width:280px}
+#signform input{font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(124,58,237,.15);color:#fff;outline:none}
+#signform input::placeholder{color:#c4b5fd}
+#signin{font-size:18px;padding:14px 22px;background:#a855f7;border:0;font-weight:700}
+.msg{font-size:14px;color:#f0abfc}
+#main{display:none;flex-direction:column;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 16px);max-width:520px;width:100%;margin:0 auto}
+#addform{display:flex;flex-direction:column;gap:8px;background:rgba(124,58,237,.14);border:1px solid rgba(168,85,247,.4);border-radius:16px;padding:12px;margin-bottom:14px}
+#addform input{font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.5);color:#fff;outline:none;color-scheme:dark}
+#rtext{font-size:17px}
+#addbtn,#savebtn{font-size:17px;font-weight:700;padding:12px;background:#a855f7;border:0}
+#cancelbtn{background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:8px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 10px;border-bottom:1px solid rgba(168,85,247,.25)}
+.row .txt{flex:1;min-width:0}
+.row .r{font-size:17px;font-weight:600;word-break:break-word}
+.row .w{font-size:14px;color:#c4b5fd;padding-top:2px}
+.row.due-now .w{color:#f0abfc;font-weight:700}
+.row .ops{display:flex;gap:6px}
+.row .ops button{font-size:13px;padding:7px 10px;background:rgba(124,58,237,.35);border:1px solid rgba(255,255,255,.2)}
+.sec{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a78bfa;padding:14px 4px 6px}
+#sentlist .row .r{color:#9d8fc2;text-decoration:line-through}
+#empty{text-align:center;color:#c4b5fd;font-size:15px;padding:18px 0}
+#agentline{white-space:pre-wrap;font-size:12px;color:#666;padding:8px}
+</style></head><body>
+<div id="app">
+  <div id="bar"><span></span><button id="outbtn" style="visibility:hidden">Sign out</button></div>
+  <div id="title">Reminders</div>
+  <div id="date"></div>
+  <div id="center">
+    <div class="big">Reminders</div>
+    <div class="sub">Private app. Sign in to continue.</div>
+    <div id="signform"><input id="em" type="email" autocomplete="email" placeholder="Email"><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button id="signin">Sign in</button></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div id="main">
+    <form id="addform">
+      <input id="rtext" type="text" autocomplete="off" placeholder="What should I remind you about?">
+      <input id="rdate" type="date">
+      <input id="rtime" type="time">
+      <button id="addbtn" type="submit">Add reminder</button>
+      <button id="savebtn" type="submit" style="display:none">Save changes</button>
+      <button id="cancelbtn" type="button" style="display:none">Cancel edit</button>
+    </form>
+    <div class="sec">Upcoming</div>
+    <div id="list"></div>
+    <div id="empty" style="display:none">No reminders yet. Add one above.</div>
+    <div id="sentsec" style="display:none"><div class="sec">Sent</div><div id="sentlist"></div></div>
+  </div>
+</div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, addDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, onSnapshot, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+var app = initializeApp({
+  apiKey: "AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I",
+  authDomain: "doha-anesthesiology.firebaseapp.com",
+  projectId: "doha-anesthesiology",
+  storageBucket: "doha-anesthesiology.firebasestorage.app",
+  messagingSenderId: "1076484208899",
+  appId: "1:1076484208899:web:2b3e9d152197ae590c1136"
+});
+var auth = getAuth(app), db = getFirestore(app);
+var unsub = null, denied = false;
+var items = {};          // id -> {text, due(ms), sent}
+var editingId = null;
+
+function isAdmin(){ var u = auth.currentUser; return u && u.uid === ADMIN_UID; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function dlabel(d){ var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return days[d.getDay()]+' '+d.getDate()+' '+mon[d.getMonth()]; }
+function tlabel(d){ var h=d.getHours(), ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+pad(d.getMinutes())+' '+ap; }
+function when(ms){ var d=new Date(ms), now=new Date(); var s = dlabel(d)===dlabel(now) ? 'Today' : dlabel(d); return s+', '+tlabel(d); }
+
+function render(){
+  var now = Date.now();
+  document.getElementById('date').textContent = dlabel(new Date());
+  var signedIn = auth.currentUser && !denied;
+  document.getElementById('center').style.display = signedIn ? 'none' : 'flex';
+  document.getElementById('main').style.display = signedIn ? 'flex' : 'none';
+  document.getElementById('outbtn').style.visibility = auth.currentUser ? 'visible' : 'hidden';
+  if(!signedIn) return;
+
+  var up = [], sent = [];
+  Object.keys(items).forEach(function(id){ var r = items[id]; r.id = id; (r.sent ? sent : up).push(r); });
+  up.sort(function(a,b){ return a.due-b.due; });
+  sent.sort(function(a,b){ return b.due-a.due; });
+
+  var list = document.getElementById('list'); list.innerHTML = '';
+  up.forEach(function(r){ list.appendChild(row(r, now, false)); });
+  document.getElementById('empty').style.display = up.length ? 'none' : '';
+
+  var ssec = document.getElementById('sentsec'); ssec.style.display = sent.length ? '' : 'none';
+  var sl = document.getElementById('sentlist'); sl.innerHTML = '';
+  sent.slice(0,20).forEach(function(r){ sl.appendChild(row(r, now, true)); });
+}
+
+function row(r, now, isSent){
+  var el = document.createElement('div');
+  el.className = 'row' + ((!isSent && r.due <= now) ? ' due-now' : '');
+  var txt = document.createElement('div'); txt.className = 'txt';
+  var a = document.createElement('div'); a.className = 'r'; a.textContent = r.text;
+  var b = document.createElement('div'); b.className = 'w';
+  b.textContent = isSent ? when(r.due) + ' - sent' : (r.due <= now ? 'Due now - ' + when(r.due) : when(r.due));
+  txt.appendChild(a); txt.appendChild(b);
+  var ops = document.createElement('div'); ops.className = 'ops';
+  if(!isSent){
+    var ed = document.createElement('button'); ed.textContent = 'Edit';
+    ed.addEventListener('click', function(){ startEdit(r); });
+    ops.appendChild(ed);
+  }
+  var del = document.createElement('button'); del.textContent = 'Delete';
+  del.addEventListener('click', function(){
+    if(!confirm('Delete this reminder?')) return;
+    deleteDoc(doc(db,'reminders',r.id)).catch(function(e){ alert('Delete failed: '+(e && e.code)); });
+  });
+  ops.appendChild(del);
+  el.appendChild(txt); el.appendChild(ops);
+  return el;
+}
+
+function startEdit(r){
+  editingId = r.id;
+  document.getElementById('rtext').value = r.text;
+  var d = new Date(r.due);
+  document.getElementById('rdate').value = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  document.getElementById('rtime').value = pad(d.getHours())+':'+pad(d.getMinutes());
+  document.getElementById('addbtn').style.display = 'none';
+  document.getElementById('savebtn').style.display = '';
+  document.getElementById('cancelbtn').style.display = '';
+  document.getElementById('rtext').focus();
+}
+function endEdit(){
+  editingId = null;
+  document.getElementById('addform').reset();
+  document.getElementById('addbtn').style.display = '';
+  document.getElementById('savebtn').style.display = 'none';
+  document.getElementById('cancelbtn').style.display = 'none';
+}
+
+document.getElementById('addform').addEventListener('submit', function(e){
+  e.preventDefault();
+  var text = document.getElementById('rtext').value.trim();
+  var dv = document.getElementById('rdate').value, tv = document.getElementById('rtime').value;
+  if(!text || !dv || !tv){ alert('Enter the reminder, a date and a time.'); return; }
+  var due = new Date(dv+'T'+tv).getTime();
+  if(isNaN(due)){ alert('That date or time does not work.'); return; }
+  if(editingId){
+    updateDoc(doc(db,'reminders',editingId), {text:text, due:Timestamp.fromMillis(due), sent:false})
+      .then(function(){ endEdit(); })
+      .catch(function(e2){ alert('Save failed: '+(e2 && e2.code)); });
+  } else {
+    addDoc(collection(db,'reminders'), {text:text, due:Timestamp.fromMillis(due), created:Timestamp.now(), sent:false})
+      .then(function(){ document.getElementById('addform').reset(); })
+      .catch(function(e2){ alert('Add failed: '+(e2 && e2.code)); });
+  }
+});
+document.getElementById('cancelbtn').addEventListener('click', endEdit);
+
+function subscribe(){
+  if(unsub) return;
+  var q = query(collection(db,'reminders'), orderBy('due','desc'), limit(200));
+  unsub = onSnapshot(q, function(snap){
+    var nd = {};
+    snap.forEach(function(x){
+      var d = x.data();
+      if(d && d.text && d.due && d.due.toMillis) nd[x.id] = {text:d.text, due:d.due.toMillis(), sent:!!d.sent};
+    });
+    items = nd;
+    render();
+  }, function(err){
+    if(err && err.code === 'permission-denied'){ denied = true; }
+    render();
+  });
+}
+
+document.getElementById('signin').addEventListener('click', function(){
+  document.getElementById('msg').textContent = '';
+  var em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
+  if(!em || !pw){ document.getElementById('msg').textContent = 'Enter your email and password.'; return; }
+  signInWithEmailAndPassword(auth, em, pw).catch(function(e){
+    document.getElementById('msg').textContent = (e && (e.code==='auth/wrong-password' || e.code==='auth/user-not-found' || e.code==='auth/invalid-credential' || e.code==='auth/invalid-email')) ? 'Wrong email or password.' : ('Sign-in failed: '+(e && e.code));
+  });
+});
+document.getElementById('outbtn').addEventListener('click', function(){ signOut(auth); });
+
+onAuthStateChanged(auth, function(u){
+  denied = false;
+  if(u && u.uid !== ADMIN_UID){
+    denied = true;
+    document.querySelector('#center .sub').textContent = 'This app is private.';
+    document.getElementById('signform').style.display = 'none';
+    render();
+    return;
+  }
+  document.getElementById('signform').style.display = '';
+  document.querySelector('#center .sub').textContent = 'Private app. Sign in to continue.';
+  if(u){ subscribe(); } else { if(unsub){unsub(); unsub=null;} items = {}; }
+  render();
+});
+setInterval(render, 30000);
+
+/* Agent interface: read due reminders and mark them sent. */
+window.__agentReady = false;
+window.__agent = function(){
+  var now = Date.now();
+  var out = {now:now, signedIn:isAdmin(), due:[], upcoming:[]};
+  Object.keys(items).forEach(function(id){
+    var r = items[id], o = {id:id, text:r.text, due:r.due};
+    if(!r.sent && r.due <= now) out.due.push(o);
+    else if(!r.sent) out.upcoming.push(o);
+  });
+  out.due.sort(function(a,b){return a.due-b.due;});
+  out.upcoming.sort(function(a,b){return a.due-b.due;});
+  return JSON.stringify(out);
+};
+window.__markSent = function(id){
+  return updateDoc(doc(db,'reminders',id), {sent:true, sentAt:Timestamp.now()}).then(function(){ return true; });
+};
+onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ var t = setInterval(function(){ if(Object.keys(items).length || unsub){ window.__agentReady = true; clearInterval(t); } }, 500); setTimeout(function(){ window.__agentReady = true; }, 8000); } });
+</script></body></html>
