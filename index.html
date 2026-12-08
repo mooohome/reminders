@@ -180,7 +180,7 @@ function checkSoon(){
     var diff = ms - Date.now();
     show = !isNaN(ms) && diff > 0 && diff < 75*60000;
   }
-  document.getElementById('soonhint').style.display = show ? '' : 'none';
+  document.getElementById('soonhint').style.display = show ? 'block' : 'none';
 }
 document.getElementById('rdate').addEventListener('input', checkSoon);
 document.getElementById('rtime').addEventListener('input', checkSoon);
