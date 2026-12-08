@@ -23,6 +23,7 @@ button:active{background:#8b5cf6}
 #addform{display:flex;flex-direction:column;gap:8px;background:rgba(124,58,237,.14);border:1px solid rgba(168,85,247,.4);border-radius:16px;padding:12px;margin-bottom:14px}
 #addform input{font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.5);color:#fff;outline:none;color-scheme:dark}
 #rtext{font-size:17px}
+#soonhint{display:none;font-size:13px;color:#f0abfc;padding:2px 2px 0}
 #addbtn,#savebtn{font-size:17px;font-weight:700;padding:12px;background:#a855f7;border:0}
 #cancelbtn{background:transparent;border:1px solid rgba(255,255,255,.3);font-size:14px;padding:8px}
 .row{display:flex;align-items:center;gap:10px;padding:12px 10px;border-bottom:1px solid rgba(168,85,247,.25)}
@@ -52,6 +53,7 @@ button:active{background:#8b5cf6}
       <input id="rtext" type="text" autocomplete="off" placeholder="What should I remind you about?">
       <input id="rdate" type="date">
       <input id="rtime" type="time">
+      <div id="soonhint">This is soon - for reminders within the next hour, text Instinct on WhatsApp instead.</div>
       <button id="addbtn" type="submit">Add reminder</button>
       <button id="savebtn" type="submit" style="display:none">Save changes</button>
       <button id="cancelbtn" type="button" style="display:none">Cancel edit</button>
@@ -170,6 +172,19 @@ document.getElementById('addform').addEventListener('submit', function(e){
       .catch(function(e2){ alert('Add failed: '+(e2 && e2.code)); });
   }
 });
+function checkSoon(){
+  var dv = document.getElementById('rdate').value, tv = document.getElementById('rtime').value;
+  var show = false;
+  if(dv && tv){
+    var ms = new Date(dv+'T'+tv).getTime();
+    var diff = ms - Date.now();
+    show = !isNaN(ms) && diff > 0 && diff < 75*60000;
+  }
+  document.getElementById('soonhint').style.display = show ? '' : 'none';
+}
+document.getElementById('rdate').addEventListener('input', checkSoon);
+document.getElementById('rtime').addEventListener('input', checkSoon);
+setInterval(checkSoon, 30000);
 document.getElementById('cancelbtn').addEventListener('click', endEdit);
 
 function subscribe(){
