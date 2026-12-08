@@ -172,15 +172,28 @@ document.getElementById('addform').addEventListener('submit', function(e){
       .catch(function(e2){ alert('Add failed: '+(e2 && e2.code)); });
   }
 });
+function unsentCount(){
+  var n = 0, k;
+  for(k in items){ if(!items[k].sent) n++; }
+  return n;
+}
 function checkSoon(){
   var dv = document.getElementById('rdate').value, tv = document.getElementById('rtime').value;
-  var show = false;
+  var show = false, msg = '';
   if(dv && tv){
-    var ms = new Date(dv+'T'+tv).getTime();
-    var diff = ms - Date.now();
-    show = !isNaN(ms) && diff > 0 && diff < 75*60000;
+    var diff = new Date(dv+'T'+tv).getTime() - Date.now();
+    var active = unsentCount() > 0;
+    var limit = active ? 75*60000 : 375*60000;
+    if(!isNaN(diff) && diff > 0 && diff < limit){
+      show = true;
+      msg = active
+        ? 'This is soon - for reminders within the next hour, text Instinct on WhatsApp instead.'
+        : 'Heads up: with an empty list, new reminders are checked only every few hours, so this one could arrive late. For anything time-sensitive, text Instinct on WhatsApp instead.';
+    }
   }
-  document.getElementById('soonhint').style.display = show ? 'block' : 'none';
+  var h = document.getElementById('soonhint');
+  if(msg) h.textContent = msg;
+  h.style.display = show ? 'block' : 'none';
 }
 document.getElementById('rdate').addEventListener('input', checkSoon);
 document.getElementById('rtime').addEventListener('input', checkSoon);
