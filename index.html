@@ -61,6 +61,7 @@ button:active{background:#8b5cf6}
       <input id="rtext" type="text" autocomplete="off" placeholder="What should I remind you about?">
       <input id="rdate" type="date">
       <input id="rtime" type="time">
+      <label id="badgelbl" style="display:flex;align-items:center;gap:8px;font-size:15px;color:#c4b5fd"><input id="rbadge" type="checkbox" checked style="width:auto;margin:0"> Show in app badge count</label>
       <div id="soonhint">This is soon - for reminders within the next hour, text Instinct on WhatsApp instead.</div>
       <button id="addbtn" type="submit">Add reminder</button>
       <button id="savebtn" type="submit" style="display:none">Save changes</button>
@@ -129,7 +130,7 @@ function row(r, now, isSent){
   var txt = document.createElement('div'); txt.className = 'txt';
   var a = document.createElement('div'); a.className = 'r'; a.textContent = r.text;
   var b = document.createElement('div'); b.className = 'w';
-  b.textContent = isSent ? when(r.due) + ' - sent' : (r.due <= now ? 'Due now - ' + when(r.due) : when(r.due));
+  b.textContent = (isSent ? when(r.due) + ' - sent' : (r.due <= now ? 'Due now - ' + when(r.due) : when(r.due))) + (r.badge === false ? '' : ' \u25CF');
   txt.appendChild(a); txt.appendChild(b);
   var ops = document.createElement('div'); ops.className = 'ops';
   if(!isSent){
@@ -153,6 +154,7 @@ function startEdit(r){
   var d = new Date(r.due);
   document.getElementById('rdate').value = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   document.getElementById('rtime').value = pad(d.getHours())+':'+pad(d.getMinutes());
+  document.getElementById('rbadge').checked = r.badge !== false;
   document.getElementById('addbtn').style.display = 'none';
   document.getElementById('savebtn').style.display = '';
   document.getElementById('cancelbtn').style.display = '';
@@ -174,11 +176,11 @@ document.getElementById('addform').addEventListener('submit', function(e){
   var due = new Date(dv+'T'+tv).getTime();
   if(isNaN(due)){ alert('That date or time does not work.'); return; }
   if(editingId){
-    updateDoc(doc(db,'reminders',editingId), {text:text, due:Timestamp.fromMillis(due), sent:false})
+    updateDoc(doc(db,'reminders',editingId), {text:text, due:Timestamp.fromMillis(due), sent:false, badge:document.getElementById('rbadge').checked})
       .then(function(){ endEdit(); })
       .catch(function(e2){ alert('Save failed: '+(e2 && e2.code)); });
   } else {
-    addDoc(collection(db,'reminders'), {text:text, due:Timestamp.fromMillis(due), created:Timestamp.now(), sent:false})
+    addDoc(collection(db,'reminders'), {text:text, due:Timestamp.fromMillis(due), created:Timestamp.now(), sent:false, badge:document.getElementById('rbadge').checked})
       .then(function(){ document.getElementById('addform').reset(); })
       .catch(function(e2){ alert('Add failed: '+(e2 && e2.code)); });
   }
@@ -218,7 +220,7 @@ function subscribe(){
     var nd = {};
     snap.forEach(function(x){
       var d = x.data();
-      if(d && d.text && d.due && d.due.toMillis) nd[x.id] = {text:d.text, due:d.due.toMillis(), sent:!!d.sent};
+      if(d && d.text && d.due && d.due.toMillis) nd[x.id] = {text:d.text, due:d.due.toMillis(), sent:!!d.sent, badge:d.badge !== false};
     });
     items = nd;
     render();
@@ -312,7 +314,7 @@ function updateBadge(){
   try {
     var now = Date.now(), s = new Date(); s.setHours(0,0,0,0);
     var st = s.getTime(), en = st + 86400000, n = 0;
-    Object.keys(items).forEach(function(k){ var it = items[k]; if(it.due >= st && it.due < en && it.due > now && !it.sent) n++; });
+    Object.keys(items).forEach(function(k){ var it = items[k]; if(it.due >= st && it.due < en && it.due > now && !it.sent && it.badge !== false) n++; });
     if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n);
     else if (navigator.clearAppBadge) navigator.clearAppBadge();
   } catch(e){}
