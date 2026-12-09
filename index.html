@@ -2,6 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Reminders</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0AQMAAAAHA5RxAAAABlBMVEX///8uEGUQCz8SAAABDUlEQVR42u2XO3KDMBRFj3AmdpkdxEvx0lgaZZbh0iXuTIZwUwShD8oge1y4eCoQOvPmvo8kJJwotWtDuRk3bvwl+dW1YeDCvnbsb4V9PcBQ0vkCjgUdB0Eo6PwAfK91RgCt+QWA04qfo2fMOwD6PB79GezGLJ4p6YLObKec+4Tayjr3SViBn7O+yez6DX2fl5vHc6V9XiLNYyvOJf+pzt7LLo4eXIfLQvMFfVBnmW9fwCfvl2Wd+Tf7nhg3bvxejiQld+i9JPVWnxouSer4lKRbbt9Fp0DFfeY/v4pOt5o4p+j0fOV6NonRtr2Dt7v8thyK/MRHkR+ja2M8X8NBxf/K913Zrxttvxh/Ev8FKzRVuUu/OsIAAAAASUVORK5CYII=">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reminders">
+<meta name="theme-color" content="#2e1065">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation}
@@ -37,6 +43,8 @@ button:active{background:#8b5cf6}
 #sentlist .row .r{color:#9d8fc2;text-decoration:line-through}
 #empty{text-align:center;color:#c4b5fd;font-size:15px;padding:18px 0}
 #agentline{white-space:pre-wrap;font-size:12px;color:#666;padding:8px}
+#pushbar{display:none;align-items:center;gap:10px;padding:6px 14px 0;font-size:13px;color:#c4b5fd}
+#pushbar button{padding:8px 12px;font-size:14px}
 </style></head><body>
 <div id="app">
   <div id="bar"><span></span><button id="outbtn" style="visibility:hidden">Sign out</button></div>
@@ -58,6 +66,7 @@ button:active{background:#8b5cf6}
       <button id="savebtn" type="submit" style="display:none">Save changes</button>
       <button id="cancelbtn" type="button" style="display:none">Cancel edit</button>
     </form>
+    <div id="pushbar"><button id="pushbtn" type="button">Enable notifications</button><span id="pushmsg"></span></div>
     <div class="sec">Upcoming</div>
     <div id="list"></div>
     <div id="empty" style="display:none">No reminders yet. Add one above.</div>
@@ -67,7 +76,9 @@ button:active{background:#8b5cf6}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, addDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, onSnapshot, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, onSnapshot, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({
@@ -261,4 +272,35 @@ window.__markSent = function(id){
   return updateDoc(doc(db,'reminders',id), {sent:true, sentAt:Timestamp.now()}).then(function(){ return true; });
 };
 onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ var t = setInterval(function(){ if(Object.keys(items).length || unsub){ window.__agentReady = true; clearInterval(t); } }, 500); setTimeout(function(){ window.__agentReady = true; }, 8000); } });
+
+/* Web push: register this device so the server can send reminder notifications. */
+var VAPID = 'BN9ZlJwKWOf8a8DbbImfjidrW0vuJrgMW7ZgA5EmehYK8dN1NI1ZYfhJvXSZl1U1ZqCgjxMYvut0Kr7sv0Htth4';
+function pushMsg(t){ document.getElementById('pushmsg').textContent = t; }
+async function pushSetup(userGesture){
+  var bar = document.getElementById('pushbar'), btn = document.getElementById('pushbtn');
+  try {
+    if(!('serviceWorker' in navigator) || !('Notification' in window) || !(await isSupported())){
+      var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      bar.style.display = 'flex'; btn.style.display = 'none';
+      pushMsg(ios ? 'For notifications: Share > Add to Home Screen, then open from the icon.' : 'Notifications are not supported in this browser.');
+      return;
+    }
+    bar.style.display = 'flex';
+    if(Notification.permission === 'denied'){ btn.style.display = 'none'; pushMsg('Notifications are blocked in settings.'); return; }
+    if(Notification.permission !== 'granted' && !userGesture){ btn.style.display = ''; pushMsg(''); return; }
+    var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if(perm !== 'granted'){ btn.style.display = ''; pushMsg('Permission not granted.'); return; }
+    var reg = await navigator.serviceWorker.register('sw.js', {scope:'./'});
+    await navigator.serviceWorker.ready;
+    var tok = await getToken(getMessaging(app), {vapidKey: VAPID, serviceWorkerRegistration: reg});
+    if(!tok){ pushMsg('Could not get a notification token.'); return; }
+    if(isAdmin()){
+      await setDoc(doc(db,'pushTokens',tok), {token:tok, ua:navigator.userAgent.slice(0,160), updated:Timestamp.now()});
+    }
+    btn.style.display = 'none'; pushMsg('Notifications on for this device.');
+    window.__pushToken = tok;
+  } catch(e){ pushMsg('Notifications error: ' + (e && (e.code || e.message) || e)); }
+}
+document.getElementById('pushbtn').addEventListener('click', function(){ pushSetup(true); });
+onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ pushSetup(false); } });
 </script></body></html>
