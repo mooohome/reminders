@@ -11,7 +11,9 @@ self.addEventListener('push', function(event){
     body: body,
     tag: d.tag || undefined,
     data: { url: d.url || '/reminders/' }
-  }));
+  }).then(function(){ return self.registration.getNotifications(); }).then(function(list){
+    var n = parseInt(d.badge,10); if (isNaN(n)) n = list.length || 1; if (self.navigator && self.navigator.setAppBadge) return n > 0 ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
+  }).catch(function(){}));
 });
 self.addEventListener('notificationclick', function(event){
   event.notification.close();
