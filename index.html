@@ -242,8 +242,8 @@ onAuthStateChanged(auth, function(u){
   denied = false;
   if(u && u.uid !== ADMIN_UID){
     denied = true;
-    document.querySelector('#center .sub').textContent = 'This app is private.';
-    document.getElementById('signform').style.display = 'none';
+    document.querySelector('#center .sub').textContent = 'You are signed in with a different account. Sign in with the app account.';
+    document.getElementById('signform').style.display = '';
     render();
     return;
   }
