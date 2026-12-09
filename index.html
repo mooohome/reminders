@@ -303,4 +303,22 @@ async function pushSetup(userGesture){
 }
 document.getElementById('pushbtn').addEventListener('click', function(){ pushSetup(true); });
 onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ pushSetup(false); } });
+
+function closeNotes(){
+  try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.getNotifications().then(function(l){ l.forEach(function(n){ n.close(); }); }); }); } catch(e){}
+}
+/* Badge = today's reminders that are still ahead (not yet due). Counts from the start of the day, drops as they pass. */
+function updateBadge(){
+  try {
+    var now = Date.now(), s = new Date(); s.setHours(0,0,0,0);
+    var st = s.getTime(), en = st + 86400000, n = 0;
+    Object.keys(items).forEach(function(k){ var it = items[k]; if(it.due >= st && it.due < en && it.due > now && !it.sent) n++; });
+    if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n);
+    else if (navigator.clearAppBadge) navigator.clearAppBadge();
+  } catch(e){}
+}
+var _origRender = render;
+render = function(){ _origRender.apply(this, arguments); updateBadge(); };
+closeNotes();
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible'){ closeNotes(); updateBadge(); } });
 </script></body></html>
