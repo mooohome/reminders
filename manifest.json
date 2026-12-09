@@ -1,0 +1,16 @@
+{
+ "name": "Reminders",
+ "short_name": "Reminders",
+ "start_url": "/reminders/",
+ "scope": "/reminders/",
+ "display": "standalone",
+ "background_color": "#000000",
+ "theme_color": "#2e1065",
+ "icons": [
+  {
+   "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAQMAAABoEv5EAAAABlBMVEX///8uEGUQCz8SAAABFElEQVR42u2YsQ6DIBCGf6yDY9/APopvpo9mtz6GQ4eOjAwGOiDnCTTa2jQ1OQcJfLmf4zjhonLIPwUECBAgAMC15MTRY4B67jGLG3DPWVgAaKkLrsS1ZqkHvSKvBgAYqavoIFN+ysRiGukSr4zv1snkE9CJlF5wBgbfjAnofWMTd9XSO7Ig/7sI2EhyfQfHyDsCJlrPupSOQkMgSNNkq1LBfVrQS4sQK4VoKz9OanbpdTul7DzS//zjnNM/bICcVwIECDgK8Jdwz0dOcTEhsdoUxFBgtdmKzLIbd9scI7vVF8CwOmDnOjQrQg4Q9jNQfUmqAs5ZUAKX96QKoMkmg+uUyyYDmiKfPs6wet4p+Tkg4L/BE1NkzFMFjiJZAAAAAElFTkSuQmCC",
+   "sizes": "192x192",
+   "type": "image/png"
+  }
+ ]
+}
