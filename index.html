@@ -215,7 +215,7 @@ document.getElementById('cancelbtn').addEventListener('click', endEdit);
 
 function subscribe(){
   if(unsub) return;
-  var q = query(collection(db,'reminders'), orderBy('due','desc'), limit(200));
+  var q = query(collection(db,'reminders'), orderBy('due','desc'), limit(1000));
   unsub = onSnapshot(q, function(snap){
     var nd = {};
     snap.forEach(function(x){
@@ -272,6 +272,11 @@ window.__agent = function(){
 };
 window.__markSent = function(id){
   return updateDoc(doc(db,'reminders',id), {sent:true, sentAt:Timestamp.now()}).then(function(){ return true; });
+};
+window.__addBulk = function(list){
+  return Promise.all(list.map(function(r){
+    return addDoc(collection(db,'reminders'), {text:r.text, due:Timestamp.fromMillis(r.due), created:Timestamp.now(), sent:false, badge:r.badge !== false});
+  })).then(function(refs){ return refs.map(function(x){ return x.id; }).length; });
 };
 onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ var t = setInterval(function(){ if(Object.keys(items).length || unsub){ window.__agentReady = true; clearInterval(t); } }, 500); setTimeout(function(){ window.__agentReady = true; }, 8000); } });
 
