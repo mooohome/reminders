@@ -278,6 +278,9 @@ window.__addBulk = function(list){
     return addDoc(collection(db,'reminders'), {text:r.text, due:Timestamp.fromMillis(r.due), created:Timestamp.now(), sent:false, badge:r.badge !== false});
   })).then(function(refs){ return refs.map(function(x){ return x.id; }).length; });
 };
+window.__delBulk = function(ids){
+  return Promise.all(ids.map(function(id){ return deleteDoc(doc(db,'reminders',id)); })).then(function(){ return ids.length; });
+};
 onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ var t = setInterval(function(){ if(Object.keys(items).length || unsub){ window.__agentReady = true; clearInterval(t); } }, 500); setTimeout(function(){ window.__agentReady = true; }, 8000); } });
 
 /* Web push: register this device so the server can send reminder notifications. */
