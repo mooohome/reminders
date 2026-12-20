@@ -76,6 +76,7 @@ button:active{background:#8b5cf6}
 </div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, collection, query, orderBy, limit, onSnapshot, Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -90,6 +91,9 @@ var app = initializeApp({
   messagingSenderId: "1076484208899",
   appId: "1:1076484208899:web:2b3e9d152197ae590c1136"
 });
+try {
+  initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider('6LdHj0MuAAAAACh-cRigFbJ7cR0dZiQ4zDyKuXlJ'), isTokenAutoRefreshEnabled: true});
+} catch (e) { console.warn('App Check could not initialize.'); }
 var auth = getAuth(app), db = getFirestore(app);
 var unsub = null, denied = false;
 var items = {};          // id -> {text, due(ms), sent}
