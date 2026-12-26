@@ -84,15 +84,15 @@ import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/fir
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({
-  apiKey: "AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I",
-  authDomain: "doha-anesthesiology.firebaseapp.com",
-  projectId: "doha-anesthesiology",
-  storageBucket: "doha-anesthesiology.firebasestorage.app",
-  messagingSenderId: "1076484208899",
-  appId: "1:1076484208899:web:2b3e9d152197ae590c1136"
+  apiKey: "AIzaSyAz_nKQyKlaaTkMefIFVPMvadkeeTHUPws",
+  authDomain: "doha-private-apps.firebaseapp.com",
+  projectId: "doha-private-apps",
+  storageBucket: "doha-private-apps.firebasestorage.app",
+  messagingSenderId: "827939085141",
+  appId: "1:827939085141:web:14aa2b6f6f2d27d4abeddc"
 });
 try {
-  initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider('6LdHj0MuAAAAACh-cRigFbJ7cR0dZiQ4zDyKuXlJ'), isTokenAutoRefreshEnabled: true});
+  initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider('6Lf5FVEuAAAAABchOO3YOtlknrB-GJ7luZVpdyao'), isTokenAutoRefreshEnabled: true});
 } catch (e) { console.warn('App Check could not initialize.'); }
 var auth = getAuth(app), db = getFirestore(app);
 var unsub = null, denied = false;
@@ -288,7 +288,7 @@ window.__delBulk = function(ids){
 onAuthStateChanged(auth, function(u){ if(u && u.uid === ADMIN_UID){ var t = setInterval(function(){ if(Object.keys(items).length || unsub){ window.__agentReady = true; clearInterval(t); } }, 500); setTimeout(function(){ window.__agentReady = true; }, 8000); } });
 
 /* Web push: register this device so the server can send reminder notifications. */
-var VAPID = 'BN9ZlJwKWOf8a8DbbImfjidrW0vuJrgMW7ZgA5EmehYK8dN1NI1ZYfhJvXSZl1U1ZqCgjxMYvut0Kr7sv0Htth4';
+var VAPID = 'BKCpHz7DNGzgOTUAAFBkEG99H7LS4DEVmr56Adx9z3HKpwoZvGXQftr7Ao9piDKoQdE0iSoAh6ppYsldaB-Uu8E';
 function pushMsg(t){ document.getElementById('pushmsg').textContent = t; }
 async function pushSetup(userGesture){
   var bar = document.getElementById('pushbar'), btn = document.getElementById('pushbtn');
